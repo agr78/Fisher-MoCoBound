@@ -2,22 +2,32 @@
 
 Code and data for *A Fisher Information Bound for Retrospective Motion Correction and Reconstruction in MRI* (anonymous submission).
 
-The bound is the van Trees (Bayesian Cramér–Rao) inequality: for any estimator of the image magnitudes `a`,
+<p align="center"><img src="docs/fig2_dark.png" width="820" alt="The acquisition and signal models: the magnitude a with object phase, moved to the pose of each group of k-space rows, weighted by coil sensitivities and sampled; the inverse transform plus noise gives the coil images R, combined into C, its magnitude |C|, and the root-sum-of-squares magnitude M, with the Fisher information order."></p>
 
-    E||â − a||² / n  ≥  (1/n) tr[(E_π[J(a)] + J_π)^-1],
+*The acquisition and signal models (Fig. 2 of the paper). The magnitude image $a$ with object phase $\phi$ is moved to the pose $\theta_g$ of each group of $k$-space rows, weighted by coil sensitivities $S_c$ fixed in the scanner frame, Fourier encoded and sampled at those rows. The inverse transform plus noise gives the coil images $\mathcal{R}$, from which the complex combination $\mathcal{C}$, its modulus $\lvert\mathcal{C}\rvert$ and the root-sum-of-squares magnitude $\mathcal{M}$ are computed.*
 
-reported as an upper bound on PSNR. `J` is the Fisher information of one of four signal models, evaluated with the measured
-(or estimated) coil sensitivities, noise level and motion trajectory; `J_π` is the information of the prior.
+The bound is the van Trees (Bayesian Cramér–Rao) inequality. For any estimator $\hat a$ of the image magnitudes $a$, scored on the voxels $W$,
 
-| Model | Data | Noise |
-|---|---|---|
-| `R` | raw multi-coil data (equivalently the coil images) | complex Gaussian |
-| `C` | coil-combined complex image | complex Gaussian |
-| `|C|` | magnitude of the combined image | Rician |
-| `RSS` | root sum of squares over L coils | noncentral χ, 2L degrees of freedom |
+$$
+\frac{\mathbb{E}\,\lVert \hat a - a\rVert_W^{2}}{\lvert W\rvert}\ \ge\ \beta_{\mathcal{S}}=\frac{1}{\lvert W\rvert}\,\mathrm{tr}\Big[\big(\mathbb{E}_{\pi}[J_{\mathcal{S}}(a)]+J_{\pi}\big)^{-1}\Big]_{WW},
+\qquad
+\overline{\mathrm{PSNR}}_{\mathcal{S}}=-10\log_{10}\beta_{\mathcal{S}},
+$$
+
+reported as an upper bound on PSNR. $J_{\mathcal{S}}$ is the Fisher information of signal model $\mathcal{S}$, evaluated with the measured (or estimated) coil sensitivities, noise level and motion trajectory. $J_{\pi}$ is the Fisher information of the prior: in each voxel a raised cosine of half-width $\delta$ around a center $a^{\ast}_j$, so $J_{\pi,jj}=\pi^{2}/h_j^{2}$. For $\mathcal{R}$ and $\mathcal{C}$ the Fisher information does not depend on $a$, so $\mathbb{E}_{\pi}[J]=J$. For $\lvert\mathcal{C}\rvert$ and $\mathcal{M}$ it does, and $\mathbb{E}_{\pi}[J]$ is estimated by Monte Carlo from $K=8$ prior draws with a Richardson extrapolation (`bound.py`).
+
+| Model | Data | Noise | Fisher information |
+|---|---|---|---|
+| $\mathcal{R}$ | raw multi-coil data (equivalently the coil images) | complex Gaussian | $\mathrm{Re}(B^{H}B)/\sigma^{2}$ |
+| $\mathcal{C}$ | coil-combined complex image | complex Gaussian | $\mathrm{Re}(B_{\mathcal{C}}^{H}B_{\mathcal{C}})/\sigma^{2}$ |
+| $\lvert\mathcal{C}\rvert$ | magnitude of the combined image | Rician | $G^{\top}\mathrm{diag}\big(\kappa_1(\lambda_j/\sigma)/\sigma^{2}\big)G$ |
+| $\mathcal{M}$ (RSS) | root sum of squares over $L$ coils | noncentral $\chi$, $2L$ degrees of freedom | $G^{\top}\mathrm{diag}\big(\kappa_L(\lambda_j/\sigma)/\sigma^{2}\big)G$ |
+
+Here $B$ is the acquisition operator applied to the magnitude (motion, phase, coils, sampled rows), $B_{\mathcal{C}}=\sum_c S_c^{\ast}B_c$, $\lambda_j$ the noise-free signal level of voxel $j$, $G$ its sensitivity to $a$, and $\kappa_L$ the Fisher information of a noncentral-$\chi$ noncentrality. The order $J_{\lvert\mathcal{C}\rvert}\preceq J_{\mathcal{C}}\preceq J_{\mathcal{R}}$ and $J_{\mathcal{M}}\preceq J_{\mathcal{R}}$ carries over to the bounds.
 
 ## Contents
 
+    docs/fig2_dark.png  Fig. 2 of the paper (dark)
     fishermocobound/
       ops.py         forward model: exact (Paeth) rotation, Fourier shifts, line schedule, coil sensitivities
       fisher.py      Fisher information of R, C, |C| and RSS (exact Rician / chi terms)
