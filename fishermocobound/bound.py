@@ -1,4 +1,4 @@
-"""Van Trees (Bayesian Cramer-Rao) bound with a cos^2 box prior per support voxel."""
+"""Van Trees (Bayesian Cramer-Rao) bound. The prior is an object with a diagonal Fisher information and a sampler."""
 import math
 import numpy as np
 import torch
@@ -6,20 +6,31 @@ import torch
 DT = torch.float64
 
 
-def prior_box(center, delta):
-    """cos^2 prior on [center - delta, center + delta] (clipped at 0): per-voxel Fisher information pi^2 / h^2, box limits."""
-    lo = (center - delta).clamp_min(0); hi = center + delta; h = (hi - lo) / 2
-    return math.pi ** 2 / h ** 2, lo, hi
+class RaisedCosine:
+    """Independent cos^2 density per voxel on [center - delta, center + delta], clipped at 0.
 
+    To use another prior, provide the same members: `info` (diagonal of J_prior), `lo` and `hi` (support), `mid` (a starting
+    point inside it), `sample(g)` and `neg_log(a)`. The density must vanish at the boundary of its support."""
 
-def sample_prior(lo, hi, g):
-    """Draw from the cos^2 density on [lo, hi] by rejection (CPU generator g, result on lo's device)."""
-    out = torch.empty(len(lo), dtype=DT); todo = torch.ones(len(lo), dtype=torch.bool)
-    while todo.any():
-        z = torch.rand(int(todo.sum()), generator=g, dtype=DT) * 2 - 1
-        acc = torch.rand(len(z), generator=g, dtype=DT) < torch.cos(math.pi * z / 2) ** 2
-        ii = torch.nonzero(todo)[:, 0][acc]; out[ii] = z[acc]; todo[ii] = False
-    return ((lo.cpu() + hi.cpu()) / 2 + out * (hi.cpu() - lo.cpu()) / 2).to(lo.device)
+    def __init__(self, center, delta):
+        self.lo = (center - delta).clamp_min(0); self.hi = center + delta
+        self.mid = (self.lo + self.hi) / 2; self.half = (self.hi - self.lo) / 2
+        self.info = math.pi ** 2 / self.half ** 2
+
+    def sample(self, g):
+        """One draw by rejection (CPU generator g, result on the prior's device)."""
+        lo, hi = self.lo, self.hi
+        out = torch.empty(len(lo), dtype=DT); todo = torch.ones(len(lo), dtype=torch.bool)
+        while todo.any():
+            z = torch.rand(int(todo.sum()), generator=g, dtype=DT) * 2 - 1
+            acc = torch.rand(len(z), generator=g, dtype=DT) < torch.cos(math.pi * z / 2) ** 2
+            ii = torch.nonzero(todo)[:, 0][acc]; out[ii] = z[acc]; todo[ii] = False
+        return ((lo.cpu() + hi.cpu()) / 2 + out * (hi.cpu() - lo.cpu()) / 2).to(lo.device)
+
+    def neg_log(self, a):
+        """-log density at a, up to a constant."""
+        z = ((a - self.mid) / self.half).clamp(-.999999, .999999)
+        return -2 * torch.log(torch.cos(math.pi * z / 2)).sum()
 
 
 def mse(J, prior_info, wsel):

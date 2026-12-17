@@ -6,7 +6,7 @@ from scipy.ndimage import binary_fill_holes, binary_dilation
 
 from .ops import N, Acquisition, coil_images
 from .fisher import Fisher, kappa
-from .bound import prior_box, sample_prior, mse, db
+from .bound import RaisedCosine, mse, db
 from .map_solver import map_magnitude
 
 NMC, NDRAWS, DELTA = 8, 2, .1
@@ -31,7 +31,7 @@ def pair_2d(corrupted_path, still_path, device):
 
 
 class ArchiveModel:
-    """One nominal uniform coil, zero object phase, sequential schedule; prior box of half-width DELTA around the stored magnitude."""
+    """One nominal uniform coil, zero object phase, sequential schedule; prior of half-width DELTA around the stored magnitude."""
 
     def __init__(self, obs, sup, sigma, theta):
         dev = obs.device
@@ -39,7 +39,7 @@ class ArchiveModel:
         self.P = theta.reshape(1, -1, 3).float().to(dev)
         self.acq = Acquisition(torch.ones(1, N, N, dtype=torch.complex64, device=dev))
         self.phi = torch.zeros(N, N, device=dev)
-        self.info, self.lo, self.hi = prior_box(obs.flatten()[sup], DELTA)
+        self.prior = RaisedCosine(obs.flatten()[sup], DELTA); self.info = self.prior.info
         self.base = obs.flatten().clone()
 
     def image(self, a, P=None):
@@ -50,7 +50,7 @@ class ArchiveModel:
         Fm = Fisher(self.acq, self.P, self.phi, self.sup, self.sigma, keep_coils=False)
         g = torch.Generator().manual_seed(seed); Jsum, m1, d0sum, m01 = None, [], None, []
         for _ in range(NMC):
-            am = self.base.clone(); am[self.sup] = sample_prior(self.lo, self.hi, g)
+            am = self.base.clone(); am[self.sup] = self.prior.sample(g)
             J = Fm.magnitude(am.view(N, N).float()); m1.append(mse(J, self.info, wsel)); Jsum = J if Jsum is None else Jsum + J; del J
             d0 = kappa(am[self.sup] / self.sigma, 1) / self.sigma ** 2   # no motion: independent Rician voxels
             m01.append(float((1 / (d0 + self.info))[wsel].mean())); d0sum = d0 if d0sum is None else d0sum + d0
@@ -59,14 +59,14 @@ class ArchiveModel:
 
     def correct(self, y, P=None):
         """MAP magnitudes from an observed |C| image y under the model (motion P, default the fitted one)."""
-        return map_magnitude(y.double(), lambda a: self.image(a, P), self.sigma, (self.lo + self.hi) / 2, self.lo, self.hi, self.base, self.sup)
+        return map_magnitude(y.double(), lambda a: self.image(a, P), self.sigma, self.prior, self.base, self.sup)
 
     def simulated_correction(self, wsel, seed):
         """Truths drawn from the prior, corrupted through the model at the fitted motion with Rician noise at sigma, then corrected.
         Returns the squared errors of the NDRAWS draws."""
         errs = []
         for k in range(NDRAWS):
-            truth = self.base.clone().scatter(0, self.sup, sample_prior(self.lo, self.hi, torch.Generator().manual_seed(seed + k))).view(N, N)
+            truth = self.base.clone().scatter(0, self.sup, self.prior.sample(torch.Generator().manual_seed(seed + k))).view(N, N)
             with torch.no_grad():
                 c0 = self.image(truth); gn = torch.Generator(device=c0.device).manual_seed(seed + 500 + k)
                 y = (c0 + self.sigma * torch.complex(torch.randn(c0.shape, device=c0.device, generator=gn), torch.randn(c0.shape, device=c0.device, generator=gn))).abs()

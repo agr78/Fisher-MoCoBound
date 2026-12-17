@@ -7,7 +7,7 @@ import torch
 from . import prepare
 from .ops import N, Acquisition, coil_images
 from .fisher import Fisher
-from .bound import prior_box, sample_prior, mse, db, bound_over_draws
+from .bound import RaisedCosine, mse, db, bound_over_draws
 from .map_solver import map_magnitude
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -25,14 +25,14 @@ def run_case(path, dataset, head, device, delta=.1, nmc=8, fig3=True, fig4a=True
         return None
     slices, sigma = res; d = slices[prepare.SLICE]
     a, phi, sup, wsel = prepare.scan_setup(d); acq = Acquisition(d["S"])
-    info, lo, hi = prior_box(a.flatten()[sup], delta); base = a.flatten().clone()
+    prior = RaisedCosine(a.flatten()[sup], delta); info = prior.info; base = a.flatten().clone()
     vis, trk = trajectories()
     out = dict(set=dataset, head=head, sigma=sigma, unknowns=int(len(sup)), coils=int(d["S"].shape[0]))
 
     def draws(seed):
         g = torch.Generator().manual_seed(seed); xs = []
         for _ in range(nmc):
-            x = base.clone(); x[sup] = sample_prior(lo, hi, g); xs.append(x.view(N, N).float())
+            x = base.clone(); x[sup] = prior.sample(g); xs.append(x.view(N, N).float())
         return xs
 
     for name, P in (("visible", vis[head % len(vis)]["P"]), ("tracker", trk[head % len(trk)]["P"])):
@@ -51,11 +51,11 @@ def run_case(path, dataset, head, device, delta=.1, nmc=8, fig3=True, fig4a=True
             model = lambda x: acq.combine(coil_images(acq, x[None].float(), P, phi))[0]
             errs = []
             for k in range(2):   # two truths drawn from the prior, Rician noise at sigma, MAP with motion, phase and sigma given
-                truth = base.scatter(0, sup, sample_prior(lo, hi, torch.Generator().manual_seed(32500 + 64 * head + 4 + k))).view(N, N)
+                truth = base.scatter(0, sup, prior.sample(torch.Generator().manual_seed(32500 + 64 * head + 4 + k))).view(N, N)
                 with torch.no_grad():
                     c0 = model(truth); gn = torch.Generator(device=device).manual_seed(42500 + 64 * head + k)
                     y = (c0 + sigma * torch.complex(torch.randn(c0.shape, device=device, generator=gn), torch.randn(c0.shape, device=device, generator=gn))).abs().double()
-                rec = map_magnitude(y, model, sigma, (lo + hi) / 2, lo, hi, base, sup)
+                rec = map_magnitude(y, model, sigma, prior, base, sup)
                 errs.append(float(((rec - truth) ** 2).flatten()[sup][wsel].mean()))
             r["map_psnr"] = db(float(np.mean(errs))); r["gap"] = r["bound"] - r["map_psnr"]
         out[name] = r

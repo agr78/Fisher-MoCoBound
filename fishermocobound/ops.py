@@ -1,4 +1,4 @@
-"""Forward model: rigid in-plane motion per acquisition group, coil sensitivities, Cartesian line schedule."""
+"""Forward model: rigid motion per acquisition group (exact 2D and 3D rotations), coil sensitivities, Cartesian line schedule."""
 import math
 import torch
 
@@ -29,6 +29,24 @@ def rotate(z, deg, chunk=2048):
         zi = torch.fft.ifft(torch.fft.fft(zi, dim=-2) * ph_y, dim=-2)
         out.append(torch.fft.ifft(torch.fft.fft(zi, dim=-1) * ph_x, dim=-1))
     return out[0] if len(out) == 1 else torch.cat(out)
+
+
+def _shear3d(x, ax, cax, s):
+    n, m = x.shape[1 + ax], x.shape[1 + cax]
+    shp = [1, 1, 1, 1]; shp[1 + ax] = n; k = torch.fft.fftfreq(n, device=x.device).view(shp)
+    shp = [1, 1, 1, 1]; shp[1 + cax] = m; c = (torch.arange(m, device=x.device) - m // 2).float().view(shp)
+    return torch.fft.ifft(torch.fft.fft(x, dim=1 + ax) * torch.exp(-2j * math.pi * k * c * s.view(-1, 1, 1, 1)), dim=1 + ax)
+
+
+def rotate3d(x, deg, inverse=False):
+    """Exact (unitary) rotation of complex volumes x (B, X, Y, Z) by deg (B, 3) degrees about axes 0, 1, 2, applied in that order:
+    three Fourier shears per axis. inverse=True applies the exact inverse."""
+    x = x.to(torch.complex64)
+    for a in ((2, 1, 0) if inverse else (0, 1, 2)):
+        t = torch.deg2rad((-deg[:, a] if inverse else deg[:, a]).float()); al, be = -torch.tan(t / 2), torch.sin(t)
+        i, j = ((1, 2), (2, 0), (0, 1))[a]
+        x = _shear3d(_shear3d(_shear3d(x, i, j, al), j, i, be), i, j, al)
+    return x
 
 
 def ramp(P, n):
