@@ -39,18 +39,20 @@ Here $`B`$ is the acquisition operator applied to the magnitude (motion, phase, 
     scripts/
       bound_case.py  run one acquisition of data/heads.csv
       verify.py      recompute acquisitions and compare with the published tables
-      westchina_case.py  Fig. 4b for WestChina 2D slice pairs, compared with the published tables
+      westchina_case.py  Fig. 4b for WestChina 2D acquisitions, compared with the published tables
     data/
       heads.csv          the 4478 fastMRI / Calgary-Campinas acquisitions (dataset-relative paths)
       trajectories.json  the 67 fMRI realignment and 44 optical-tracker trajectories used for simulated motion
-      westchina2d.csv    the 2096 WestChina 2D slice pairs: files, noise level, seeds
-      westchina2d_theta.npy  their fitted motion (2096 x 64 x 3, same order)
+      westchina2d.csv    the 336 WestChina 2D acquisitions (2096 slice pairs): files, noise level, seeds
+      westchina2d_theta.npy  their fitted motion, one trajectory per acquisition (336 x 64 x 3, same order)
     results/             per-case numbers behind every figure (CSV)
 
 ## Requirements
 
-Python 3.10+, PyTorch 2.1+ with a CUDA GPU, NumPy, SciPy, h5py. Computing all four models for a 16-coil acquisition holds the
-coil images of every support voxel and needs about 40 GB of GPU memory; the `|C|` bound alone needs about a third of that.
+[`Python`](https://www.python.org/) 3.10+, [`PyTorch`](https://pytorch.org/) 2.1+ with a CUDA GPU, [`NumPy`](https://numpy.org/),
+[`SciPy`](https://scipy.org/), [`h5py`](https://www.h5py.org/) and [`NiBabel`](https://nipy.org/nibabel/). Computing all four models
+for a 16-coil acquisition holds the coil images of every support voxel and needs about 40 GB of GPU memory. The `|C|` bound alone
+needs about a third of that.
 
 ## Data
 
@@ -76,9 +78,10 @@ optical tracker of `ds004332` (OpenNeuro), as 64 poses (row shift, column shift 
 `bound_case.py` prints, for both trajectories of the acquisition, the noise-free corrupted input, the four upper bounds at
 δ = 0.1 (Fig. 3), and the `|C|` bound with the PSNR of the MAP solver on two simulated truths (Fig. 4a). `verify.py` recomputes
 acquisitions and compares them with `results/` (agreement within 0.0002 dB on the acquisitions we checked).
-`westchina_case.py` recomputes `WestChina` pairs from the stored images, the fitted motion and the noise level in `data/`:
-the input, the magnitude bound with and without the motion, and the MAP correction of a simulated scan (Fig. 4b) and of the
-stored scan.
+`westchina_case.py` recomputes `WestChina` 2D acquisitions from the stored images, the fitted motion and the noise level in `data/`:
+the input, the magnitude bound with and without the motion, the MAP correction of the stored scan (Fig. 4b) and of scans
+simulated at the same motion and noise level, each pooled over the slices of the acquisition. By default it runs the three
+acquisitions with the fewest slices.
 
 ## Results
 
@@ -87,20 +90,17 @@ stored scan.
 | `fig3_bounds.csv` | Fig. 3 | acquisition × trajectory: input and the R, C, \|C\|, RSS bounds |
 | `fig4a_cases.csv` | Fig. 4a | acquisition × trajectory: \|C\| bound, MAP PSNR, gap |
 | `fig4a_recheck.csv` | Fig. 4a | cases above the identity line, recomputed with 16 truths and a 32-draw bound |
-| `fig4b_westchina2d.csv` | Fig. 4b | `WestChina` 2D slice pairs: input, magnitude bound at the fitted motion and without motion |
+| `fig4b_westchina2d.csv` | Fig. 4b | `WestChina` 2D acquisitions (all slices sharing one trajectory): input, magnitude bound at the fitted motion and without motion |
 | `fig4b_archives3d.csv` | Fig. 4b | `MR-ART`, `ds004332` and `WestChina` 3D scans (three slices sharing one trajectory) |
-| `fig4b_corrections.csv` | Fig. 4b | MAP correction at the fitted motion: simulated scans (plotted) and the stored scans |
+| `fig4b_corrections.csv` | Fig. 4b | MAP correction at the fitted motion of the 814 archives: the stored scans (plotted) and simulated scans |
 | `fig4c_pmoc3d.csv` | Fig. 4c | `PMoC3D` acquisitions: raw-data bound, MAP, best reconstruction, stored magnitude |
-| `sensitivity_model.csv` | Discussion | \|C\| bound with nominal coils, zero object phase and an interleaved line order |
+| `sensitivity_model.csv` | Sec. 4.3 | \|C\| bound with nominal coils, zero object phase and an interleaved line order |
 
 For the archives (Fig. 4b) the bound uses one uniform coil and zero phase, the noise level from the image background, the
 prior centered on the stored magnitude, and the motion fitted with the paired motion-free scan (64 in-plane poses with a
-smoothness prior; one trajectory shared by the three slices of a 3D scan). Fig. 4b plots the MAP correction of scans
-simulated at each archive's fitted motion and noise level; the correction of the stored scans is reported alongside. The
+smoothness prior, one trajectory shared by the three slices of a 3D scan or by all slices of a 2D acquisition). Fig. 4b plots
+the MAP correction of the stored scans, scored against the motion-free scan. The correction of scans simulated at each archive's
+fitted motion and noise level is reported alongside. The
 motion fit, the noise estimation, the 3D archive registration and the 3D raw-data bound of Fig. 4c are not part of this
-release yet; their per-case numbers are in `results/`, and the fitted motion and noise level of the `WestChina` 2D pairs are in
-`data/`.
-
-## License
-
-MIT (see `LICENSE`).
+release yet. Their per-case numbers are in `results/`, and the fitted motion and noise level of the `WestChina` 2D acquisitions
+are in `data/`.
