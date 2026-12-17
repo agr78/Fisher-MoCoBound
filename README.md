@@ -4,7 +4,7 @@ Code and data for *A Fisher Information Bound for Retrospective Motion Correctio
 
 ## Summary
 
-For a given acquisition and prior, we aim to estimate the information retained for motion correction. The result is an upper bound on the PSNR of any estimator of the underlying image, computed from its expected squared error over the prior and the noise.
+For a given acquisition and prior, we aim to estimate the information retained for motion correction. Given the signal model, acquisition and prior, the result is a lower bound on the expected squared error of any estimator of the underlying image, or equivalently an upper bound on the PSNR computed from that expected error.
 
 <p align="center"><img src="docs/fig2_dark.png" width="820" alt="The acquisition and signal models: the magnitude a with object phase, moved to the pose of each group of k-space rows, weighted by coil sensitivities and sampled; the inverse transform plus noise gives the coil images R, combined into C, its magnitude |C|, and the root-sum-of-squares magnitude M, with the Fisher information order."></p>
 
@@ -32,7 +32,7 @@ We implement and distribute 2D and 3D [Paeth](https://en.wikipedia.org/wiki/Shea
 
 The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on the GPU and is built for the many evaluations a Fisher matrix needs.
 
-- **Exact rotation.** Each rotation is three Fourier shears per axis (animation, with image coordinates $`x_1, x_2`$ and angle $`\theta`$), so every pose is unitary. Each shear resamples by a Fourier phase ramp (sinc interpolation), which loses no information, unlike bilinear or bicubic resampling. A shear is a set of 1D FFTs, so rotating $`N`$ voxels costs $`O(N\log N)`$ in 2D and 3D.
+- **Exact rotation.** Each rotation is three Fourier shears per axis (animation, with image coordinates $`x_1, x_2`$ and angle $`\theta`$), so every pose is unitary. Each shear resamples by a Fourier phase ramp (sinc interpolation), which loses no information, unlike bilinear or bicubic resampling. A shear is a set of 1D FFTs, so rotations have log-linear complexity, $`O(N\log N)`$ for $`N`$ voxels, in 2D and 3D.
 - **Batched.** The unit impulses of all support voxels pass through all 64 poses in one call.
 - **Acquired rows only.** Each pose is Fourier encoded at the $`k`$-space rows it acquires, not on the full grid.
 
@@ -46,6 +46,8 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
       prepare.py     fastMRI / Calgary-Campinas preparation
       cases.py       simulation experiments (Fig. 3, Fig. 4a)
       archives.py    magnitude archives (Fig. 4b)
+      motion_fit.py  motion fit of a magnitude archive against its motion-free image
+      noise.py       noise level of a magnitude archive from its background
     scripts/         run one case and compare with the published tables
     data/            acquisition lists, motion trajectories, fitted motion of the WestChina 2D acquisitions
     results/         per-case numbers behind every figure (CSV)
@@ -72,6 +74,7 @@ The raw data are subject to their providers' data use agreements and are not red
     python scripts/bound_case.py --data DATA --set fastmri_AXT2 --head 0    # Fig. 3 and Fig. 4a for one acquisition
     python scripts/verify.py --data DATA                                    # compare with results/
     python scripts/westchina_case.py --data DATA --first 3                  # Fig. 4b for WestChina 2D acquisitions
+    python scripts/fit_westchina.py --data DATA --first 3                   # their noise level and motion fit
 
 ## Results
 
@@ -85,3 +88,7 @@ The raw data are subject to their providers' data use agreements and are not red
 | `fig4b_corrections.csv` | Fig. 4b | MAP correction of the 814 archives, stored scans (plotted) and simulated scans |
 | `fig4c_pmoc3d.csv` | Fig. 4c | `PMoC3D` acquisitions, raw-data bound, MAP, best reconstruction, stored magnitude |
 | `sensitivity_model.csv` | Sec. 4.3 | \|C\| bound with nominal coils, zero phase and an interleaved line order |
+
+## Contact
+
+Please direct questions to [Alexandra G. Roberts](https://alexandragroberts.com) at aroberts34@mgh.harvard.edu.
