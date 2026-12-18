@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "fisher-mocobound": {
+      "command": "python",
+      "args": ["mcp/Fisher-MoCoBound_mcp.py"],
+      "env": {
+        "FISHER_MOCOBOUND_OUTPUT_DIR": "./fisher_mocobound_outputs"
+      }
+    }
+  }
+}

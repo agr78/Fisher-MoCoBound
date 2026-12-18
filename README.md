@@ -51,6 +51,7 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
       noise.py       noise level of a magnitude archive from its background
       raw3d.py       3D raw-data bound, MAP and reconstructions (Fig. 4c)
     scripts/         run one case and compare with the published tables
+    mcp/             MCP server exposing the bounds, archive analysis and rotations as tools
     data/            acquisition lists, motion trajectories, fitted motion of the archives and of the PMoC3D acquisitions
     results/         per-case numbers behind every figure (CSV)
 
@@ -83,6 +84,8 @@ The raw data are subject to their providers' data use agreements and are not red
     python scripts/archive3d_case.py --data DATA                            # Fig. 4b for one 3D scan of each dataset
     python scripts/pmoc3d_case.py --data PMOC3D --subject 1 --run 1         # Fig. 4c for one PMoC3D acquisition
 
+The same operations are available to agents as [`MCP`](https://modelcontextprotocol.io) tools ([`mcp/README.md`](mcp/README.md)).
+
 ## Results
 
 | File | Figure | Rows |
@@ -95,6 +98,25 @@ The raw data are subject to their providers' data use agreements and are not red
 | `fig4b_corrections.csv` | Fig. 4b | MAP correction of the 814 archives, stored scans (plotted) and simulated scans |
 | `fig4c_pmoc3d.csv` | Fig. 4c | `PMoC3D` acquisitions, raw-data bound, MAP, best reconstruction, stored magnitude |
 | `sensitivity_model.csv` | Sec. 4.3 | \|C\| bound with nominal coils, zero phase and an interleaved line order |
+
+## Publications
+
+If this code is used, please cite the following:
+> [arXiv:2612.29145](https://arxiv.org/abs/2612.29145): A. G. Roberts et al., A Fisher Information Bound for Retrospective Motion Correction and Reconstruction in MRI, 2026.
+
+## BibTex
+
+```bibtex
+@article{roberts2026fisher,
+      title={A Fisher Information Bound for Retrospective Motion Correction and Reconstruction in MRI},
+      author={Alexandra G. Roberts and Tonmoy Hossain and Mark Olchanyi and Juan Eugenio Iglesias},
+      year={2026},
+      eprint={2612.29145},
+      archivePrefix={arXiv},
+      primaryClass={eess.IV},
+      url={https://arxiv.org/abs/2612.29145},
+}
+```
 
 ## Contact
 
