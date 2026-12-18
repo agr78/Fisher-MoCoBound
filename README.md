@@ -36,68 +36,39 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
 - **Batched.** The unit impulses of all support voxels pass through all 64 poses in one call.
 - **Acquired rows only.** Each pose is Fourier encoded at the $`k`$-space rows it acquires, not on the full grid.
 
-## Contents
+## Preliminaries
 
-    fishermocobound/
-      ops.py         k-space operations (exact 2D and 3D rotation, shifts, line schedule, coils)
-      fisher.py      Fisher information of R, C, |C| and RSS
-      bound.py       prior and bound
-      map_solver.py  MAP reconstruction from |C|
-      prepare.py     fastMRI / Calgary-Campinas preparation
-      cases.py       simulation experiments (Fig. 3, Fig. 4a)
-      archives.py    magnitude archives (Fig. 4b)
-      archives3d.py  3D magnitude archives: registration, slices, noise level
-      motion_fit.py  motion fit of a magnitude archive against its motion-free image
-      noise.py       noise level of a magnitude archive from its background
-      raw3d.py       3D raw-data bound, MAP and reconstructions (Fig. 4c)
-    scripts/         run one case and compare with the published tables
-    mcp/             MCP server exposing the bounds, archive analysis and rotations as tools
-    data/            acquisition lists, motion trajectories, fitted motion of the archives and of the PMoC3D acquisitions
-    results/         per-case numbers behind every figure (CSV)
+The code requires [`Python`](https://www.python.org/) 3.10+, [`PyTorch`](https://pytorch.org/) 2.1+ with a CUDA GPU, [`NumPy`](https://numpy.org/), [`SciPy`](https://scipy.org/), [`h5py`](https://www.h5py.org/) and [`NiBabel`](https://nipy.org/nibabel/). All four models of a 16-coil acquisition need about 40 GB of GPU memory, the [`|C|`](fishermocobound/fisher.py) bound alone about a third of that. Clone the repository and create the `fishermocobound` environment with
 
-## Requirements
+```
+git clone https://github.com/agr78/Fisher-MoCoBound.git
+cd Fisher-MoCoBound
+source ./install.sh
+```
 
-[`Python`](https://www.python.org/) 3.10+, [`PyTorch`](https://pytorch.org/) 2.1+ with a CUDA GPU, [`NumPy`](https://numpy.org/),
-[`SciPy`](https://scipy.org/), [`h5py`](https://www.h5py.org/) and [`NiBabel`](https://nipy.org/nibabel/). All four models of a
-16-coil acquisition need about 40 GB of GPU memory, the [`|C|`](fishermocobound/fisher.py) bound alone about a third of that.
-
-## Data
+which queries and exports the data paths `FMB_DATA` and `FMB_PMOC3D`.
 
 The raw data are subject to their providers' data use agreements and are not redistributed. Download them from [`fastMRI`](https://fastmri.med.nyu.edu/), [`Calgary-Campinas`](https://sites.google.com/view/calgary-campinas-dataset), [`WestChina`](https://doi.org/10.1038/s41597-026-08395-6), [`MR-ART`](https://openneuro.org/datasets/ds004173), [`ds004332`](https://doi.org/10.18112/openneuro.ds004332.v1.3.0) and [`PMoC3D`](https://arxiv.org/abs/2506.05975) and arrange them as
 
-    DATA/fastmri/brain_multicoil_train_batch_<0-9>/multicoil_train/file_brain_*.h5
-    DATA/calgary_campinas/raw12/{Train,Val}/*.h5
-    DATA/clinical_brain_MRI_motion_artifact_paired_dataset/{2d,3d}_acquisitions/sub-*/anat/*.nii.gz
-    DATA/ds004173/sub-*/anat/*.nii.gz
-    DATA/ds004332/sub-*/anat/*.nii.gz
-    PMOC3D/sourcedata/sub-0*/sub-0*_run-0*_{kspace,smaps}.h5
+    $FMB_DATA/fastmri/brain_multicoil_train_batch_<0-9>/multicoil_train/file_brain_*.h5
+    $FMB_DATA/calgary_campinas/raw12/{Train,Val}/*.h5
+    $FMB_DATA/clinical_brain_MRI_motion_artifact_paired_dataset/{2d,3d}_acquisitions/sub-*/anat/*.nii.gz
+    $FMB_DATA/ds004173/sub-*/anat/*.nii.gz
+    $FMB_DATA/ds004332/sub-*/anat/*.nii.gz
+    $FMB_PMOC3D/sourcedata/sub-0*/sub-0*_run-0*_{kspace,smaps}.h5
 
-[`data/heads.csv`](data/heads.csv) lists every acquisition, in the order that sets its trajectory and seeds. [`data/trajectories.json`](data/trajectories.json) holds the
-67 fMRI realignment and 44 optical-tracker trajectories as 64 poses (row shift, column shift in pixels, rotation in degrees).
+Every acquisition is listed in [`data/heads.csv`](data/heads.csv), in the order that sets its trajectory and seeds. The 67 fMRI realignment and 44 optical-tracker trajectories are in [`data/trajectories.json`](data/trajectories.json) as 64 poses (row shift, column shift in pixels, rotation in degrees).
 
-## Usage
+Run one case of each experiment with
 
-    python scripts/bound_case.py --data DATA --set fastmri_AXT2 --head 0    # Fig. 3 and Fig. 4a for one acquisition
-    python scripts/verify.py --data DATA                                    # compare with results/
-    python scripts/westchina_case.py --data DATA --first 3                  # Fig. 4b for WestChina 2D acquisitions
-    python scripts/fit_westchina.py --data DATA --first 3                   # their noise level and motion fit
-    python scripts/archive3d_case.py --data DATA                            # Fig. 4b for one 3D scan of each dataset
-    python scripts/pmoc3d_case.py --data PMOC3D --subject 1 --run 1         # Fig. 4c for one PMoC3D acquisition
+    python scripts/bound_case.py --data $FMB_DATA --set fastmri_AXT2 --head 0   # Fig. 3 and Fig. 4a for one acquisition
+    python scripts/verify.py --data $FMB_DATA                                   # compare with results/
+    python scripts/westchina_case.py --data $FMB_DATA --first 3                 # Fig. 4b for WestChina 2D acquisitions
+    python scripts/fit_westchina.py --data $FMB_DATA --first 3                  # their noise level and motion fit
+    python scripts/archive3d_case.py --data $FMB_DATA                           # Fig. 4b for one 3D scan of each dataset
+    python scripts/pmoc3d_case.py --data $FMB_PMOC3D --subject 1 --run 1        # Fig. 4c for one PMoC3D acquisition
 
 The same operations are available to agents as [`MCP`](https://modelcontextprotocol.io) tools ([`mcp/README.md`](mcp/README.md)).
-
-## Results
-
-| File | Figure | Rows |
-|---|---|---|
-| `fig3_bounds.csv` | Fig. 3 | acquisition × trajectory, input and the four bounds |
-| `fig4a_cases.csv` | Fig. 4a | acquisition × trajectory, \|C\| bound and MAP PSNR |
-| `fig4a_recheck.csv` | Fig. 4a | cases above the identity line, recomputed with 16 truths and a 32-draw bound |
-| `fig4b_westchina2d.csv` | Fig. 4b | `WestChina` 2D acquisitions, input and magnitude bound with and without motion |
-| `fig4b_archives3d.csv` | Fig. 4b | `MR-ART`, `ds004332` and `WestChina` 3D scans, the same columns |
-| `fig4b_corrections.csv` | Fig. 4b | MAP correction of the 814 archives, stored scans (plotted) and simulated scans |
-| `fig4c_pmoc3d.csv` | Fig. 4c | `PMoC3D` acquisitions, raw-data bound, MAP, best reconstruction, stored magnitude |
-| `sensitivity_model.csv` | Sec. 4.3 | \|C\| bound with nominal coils, zero phase and an interleaved line order |
 
 ## Publications
 

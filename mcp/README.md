@@ -41,7 +41,7 @@ From the repository root, in a Python 3.10+ environment:
 
     python mcp/Fisher-MoCoBound_mcp.py
 
-The server speaks MCP over stdio. `mcp.example.json` is a client configuration in the common `mcpServers` format; it assumes
+The server speaks MCP over stdio. The file `mcp.example.json` is a client configuration in the common `mcpServers` format; it assumes
 the client starts the server with the repository root as working directory, so adjust `command` (the Python interpreter of the
 environment above) and the script path if that is not the case. The configuration that `fastmcp install mcp-json` generates
 starts the server through `uv` in a separate environment without PyTorch and the other requirements, so prefer the example
@@ -55,7 +55,7 @@ Environment variables read by the server:
 | `FISHER_MOCOBOUND_OUTPUT_DIR` | Base folder for results when a call gives no `output_dir`; default `./fisher_mocobound_outputs` |
 
 With the default, results are written under the working directory of the server, which is the repository root in the example
-configuration; point the variable elsewhere or keep that folder out of version control. `result.json` files record the input
+configuration; point the variable elsewhere or keep that folder out of version control. Each `result.json` file records the input
 paths given to the tool.
 
 ## Data
@@ -76,7 +76,7 @@ The rotation tools need no dataset.
 
 - Every call writes into a fresh folder `<base>/<tool name>_<UTC time>_<random>` and returns `message`, `reference` (the
   repository code it calls), `artifacts` (absolute paths; always a `result.json` with full-precision values) and a compact
-  summary. `output_dir` sets the base folder.
+  summary. The base folder is set by `output_dir`.
 - Identifiers (set and head, acquisition, scan, subject and run) are checked against the lists shipped in the repository
   before any computation; an unknown one is a tool error that names the identifier and the list.
 - For listed acquisitions the result includes the published value and the difference, as the repository scripts print them.
