@@ -10,5 +10,5 @@ ask() { local v=$1 d=$2 a; read -r -e -p "$3 [${!v:-$d}]: " a; export "$v=${a:-$
 ask FMB_DATA "$PWD/datasets" "fastMRI, Calgary-Campinas, WestChina, MR-ART and ds004332, FMB_DATA"
 ask FMB_PMOC3D "$PWD/datasets/PMoC3D" "PMoC3D, FMB_PMOC3D"
 mkdir -p "$CONDA_PREFIX/etc/conda/activate.d" &&
-printf 'export FMB_DATA=%q FMB_PMOC3D=%q\n' "$FMB_DATA" "$FMB_PMOC3D" > "$CONDA_PREFIX/etc/conda/activate.d/fishermocobound_paths.sh" &&
+printf 'export FMB_DATA=%q FMB_PMOC3D=%q\n' "$FMB_DATA" "$FMB_PMOC3D" >| "$CONDA_PREFIX/etc/conda/activate.d/fishermocobound_paths.sh" &&
 echo "Paths saved to $CONDA_PREFIX/etc/conda/activate.d/fishermocobound_paths.sh (edit that file to change them)."
