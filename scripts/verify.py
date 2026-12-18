@@ -26,3 +26,4 @@ for c in A.cases:
         worst = max([worst] + [abs(v) for v in diffs.values()])
         print("%s %d %-7s " % (s, h, m) + " ".join("%s %+.4f" % kv for kv in diffs.items()))
 print("max |difference| %.4f dB -> %s" % (worst, "PASS" if worst <= A.tol else "FAIL"))
+sys.exit(worst > A.tol)
