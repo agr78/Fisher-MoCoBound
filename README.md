@@ -68,7 +68,7 @@ Run one case of each experiment with
     python scripts/archive3d_case.py --data $FMB_DATA                           # Fig. 4b for one 3D scan of each dataset
     python scripts/pmoc3d_case.py --data $FMB_PMOC3D --subject 1 --run 1        # Fig. 4c for one PMoC3D acquisition
 
-The same operations are available to agents as [`MCP`](https://modelcontextprotocol.io) tools ([`mcp/README.md`](mcp/README.md)).
+The same operations are available to agents as [`MCP`](https://modelcontextprotocol.io) tools ([`mcp/README.md`](mcp/README.md)), as outlined in [`Paper2Agent`](https://github.com/jmiao24/Paper2Agent).
 
 ## Publications
 
