@@ -46,10 +46,12 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
       prepare.py     fastMRI / Calgary-Campinas preparation
       cases.py       simulation experiments (Fig. 3, Fig. 4a)
       archives.py    magnitude archives (Fig. 4b)
+      archives3d.py  3D magnitude archives: registration, slices, noise level
       motion_fit.py  motion fit of a magnitude archive against its motion-free image
       noise.py       noise level of a magnitude archive from its background
+      raw3d.py       3D raw-data bound, MAP and reconstructions (Fig. 4c)
     scripts/         run one case and compare with the published tables
-    data/            acquisition lists, motion trajectories, fitted motion of the WestChina 2D acquisitions
+    data/            acquisition lists, motion trajectories, fitted motion of the archives and of the PMoC3D acquisitions
     results/         per-case numbers behind every figure (CSV)
 
 ## Requirements
@@ -60,11 +62,14 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
 
 ## Data
 
-The raw data are subject to their providers' data use agreements and are not redistributed. Download them from [`fastMRI`](https://fastmri.med.nyu.edu/), [`Calgary-Campinas`](https://sites.google.com/view/calgary-campinas-dataset) and [`WestChina`](https://doi.org/10.1038/s41597-026-08395-6) and arrange them as
+The raw data are subject to their providers' data use agreements and are not redistributed. Download them from [`fastMRI`](https://fastmri.med.nyu.edu/), [`Calgary-Campinas`](https://sites.google.com/view/calgary-campinas-dataset), [`WestChina`](https://doi.org/10.1038/s41597-026-08395-6), [`MR-ART`](https://openneuro.org/datasets/ds004173), [`ds004332`](https://doi.org/10.18112/openneuro.ds004332.v1.3.0) and [`PMoC3D`](https://arxiv.org/abs/2506.05975) and arrange them as
 
     DATA/fastmri/brain_multicoil_train_batch_<0-9>/multicoil_train/file_brain_*.h5
     DATA/calgary_campinas/raw12/{Train,Val}/*.h5
-    DATA/clinical_brain_MRI_motion_artifact_paired_dataset/2d_acquisitions/sub-*/anat/*.nii.gz
+    DATA/clinical_brain_MRI_motion_artifact_paired_dataset/{2d,3d}_acquisitions/sub-*/anat/*.nii.gz
+    DATA/ds004173/sub-*/anat/*.nii.gz
+    DATA/ds004332/sub-*/anat/*.nii.gz
+    PMOC3D/sourcedata/sub-0*/sub-0*_run-0*_{kspace,smaps}.h5
 
 [`data/heads.csv`](data/heads.csv) lists every acquisition, in the order that sets its trajectory and seeds. [`data/trajectories.json`](data/trajectories.json) holds the
 67 fMRI realignment and 44 optical-tracker trajectories as 64 poses (row shift, column shift in pixels, rotation in degrees).
@@ -75,6 +80,8 @@ The raw data are subject to their providers' data use agreements and are not red
     python scripts/verify.py --data DATA                                    # compare with results/
     python scripts/westchina_case.py --data DATA --first 3                  # Fig. 4b for WestChina 2D acquisitions
     python scripts/fit_westchina.py --data DATA --first 3                   # their noise level and motion fit
+    python scripts/archive3d_case.py --data DATA                            # Fig. 4b for one 3D scan of each dataset
+    python scripts/pmoc3d_case.py --data PMOC3D --subject 1 --run 1         # Fig. 4c for one PMoC3D acquisition
 
 ## Results
 
