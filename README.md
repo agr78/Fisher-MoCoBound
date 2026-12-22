@@ -8,7 +8,7 @@ For a given acquisition and prior, we aim to estimate the information retained f
 
 <p align="center"><img src="docs/fig2_dark.png" width="820" alt="The acquisition and signal models: the magnitude a with object phase, moved to the pose of each group of k-space rows, weighted by coil sensitivities and sampled; the inverse transform plus noise gives the coil images R, combined into C, its magnitude |C|, and the root-sum-of-squares magnitude M, with the Fisher information order."></p>
 
-**Fig. 2 of the paper.** The magnitude image $`a`$ with phase $`\phi`$ is moved to the pose $`\theta_g`$ of each group of $`k`$-space rows, weighted by coil sensitivities $`S_c`$ and sampled. The inverse transform plus noise gives the coil images $`\mathcal{R}`$, combined into $`\mathcal{C}`$, its magnitude $`\lvert\mathcal{C}\rvert`$ and the root-sum-of-squares magnitude $`\mathcal{M}`$.
+<sub>The magnitude image $`a`$ with phase $`\phi`$ is moved to the pose $`\theta_g`$ of each group of $`k`$-space rows, weighted by coil sensitivities $`S_c`$ and sampled. The inverse transform plus noise gives the coil images $`\mathcal{R}`$, combined into $`\mathcal{C}`$, its magnitude $`\lvert\mathcal{C}\rvert`$ and the root-sum-of-squares magnitude $`\mathcal{M}`$.</sub>
 
 ## Fisher information bound
 
@@ -22,7 +22,7 @@ $$
 
 where $`J_{\mathcal{S}}`$ is the Fisher information of signal model $`\mathcal{S}\in\{\mathcal{R},\mathcal{C},\lvert\mathcal{C}\rvert,\mathcal{M}\}`$ and $`J_{\pi}`$ that of the prior.
 
-The prior can be changed. We use a raised cosine in each voxel, but the bound accepts any density with finite Fisher information that vanishes at the boundary of its support. A different prior enters through $`J_{\pi}`$ and through the draws that average $`J_{\mathcal{S}}`$ ([`fishermocobound/bound.py`](fishermocobound/bound.py)).
+The prior can be generalized. We use a raised cosine in each voxel, but the bound accepts any density with finite Fisher information that vanishes at the boundary of its support. A different prior is encoded in $`J_{\pi}`$ and in the draws that average $`J_{\mathcal{S}}`$ ([`fishermocobound/bound.py`](fishermocobound/bound.py)).
 
 ## Efficient k-space operations
 
@@ -30,15 +30,17 @@ We implement and distribute 2D and 3D [Paeth](https://en.wikipedia.org/wiki/Shea
 
 <p align="center"><img src="docs/paeth_rotation.gif" width="640" alt="Animation of a grid of points rotated directly (left) and by three successive shears (right), which end at the same rotation."></p>
 
+<sub>A rotation of the image coordinates $`x_1, x_2`$ by the angle $`\theta`$, applied directly (left) and by three successive shears (right).</sub>
+
 The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on the GPU and is built for the many evaluations a Fisher matrix needs.
 
-- **Exact rotation.** Each rotation is three Fourier shears per axis (animation, with image coordinates $`x_1, x_2`$ and angle $`\theta`$), so every pose is unitary. Each shear resamples by a Fourier phase ramp (sinc interpolation), which loses no information, unlike bilinear or bicubic resampling. A shear is a set of 1D FFTs, so rotations have log-linear complexity, $`O(N\log N)`$ for $`N`$ voxels, in 2D and 3D.
+- **Exact rotation.** Each rotation is three Fourier shears per axis, so every pose is unitary. Each shear resamples by a Fourier phase ramp (sinc interpolation), which loses no information, unlike bilinear or bicubic resampling. A shear is a set of 1D FFTs, so rotations have log-linear complexity, $`O(N\log N)`$ for $`N`$ voxels, in 2D and 3D.
 - **Batched.** The unit impulses of all support voxels pass through all 64 poses in one call.
 - **Acquired rows only.** Each pose is Fourier encoded at the $`k`$-space rows it acquires, not on the full grid.
 
 ## Preliminaries
 
-The code requires [`Python`](https://www.python.org/) 3.10+, [`PyTorch`](https://pytorch.org/) 2.1+ with a CUDA GPU, [`NumPy`](https://numpy.org/), [`SciPy`](https://scipy.org/), [`h5py`](https://www.h5py.org/) and [`NiBabel`](https://nipy.org/nibabel/). All four models of a 16-coil acquisition need about 40 GB of GPU memory, the [`|C|`](fishermocobound/fisher.py) bound alone about a third of that. Clone the repository and create the `fishermocobound` environment with
+The code requires [`Python`](https://www.python.org/) 3.10+, [`PyTorch`](https://pytorch.org/) 2.1+ with a CUDA GPU, [`NumPy`](https://numpy.org/), [`SciPy`](https://scipy.org/), [`h5py`](https://www.h5py.org/) and [`NiBabel`](https://nipy.org/nibabel/). A 16-coil acquisition needs about 20 GB of GPU memory, for the [`|C|`](fishermocobound/fisher.py) bound alone or for all four models, and the largest acquisitions about 40 GB. Clone the repository and create the `fishermocobound` environment with
 
 ```
 git clone https://github.com/agr78/Fisher-MoCoBound.git
