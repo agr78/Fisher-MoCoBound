@@ -4,7 +4,7 @@ Code and data for *A Fisher Information Bound for Retrospective Motion Correctio
 
 ## Summary
 
-For a given acquisition and prior, we aim to estimate the information retained for motion correction. Given the signal model, acquisition and prior, the result is a lower bound on the expected squared error of any estimator of the underlying image, or equivalently an upper bound on the PSNR computed from that expected error.
+For a given acquisition and prior, [this work](https://huggingface.co/papers/2612.29145) aims to estimate the information retained for motion correction. Given the signal model, acquisition and prior, the result is a lower bound on the expected squared error of any estimator of the underlying image, or equivalently an upper bound on the PSNR computed from that expected error.
 
 <p align="center"><img src="docs/fig2_dark.png" width="820" alt="The acquisition and signal models: the magnitude a with object phase, moved to the pose of each group of k-space rows, weighted by coil sensitivities and sampled; the inverse transform plus noise gives the coil images R, combined into C, its magnitude |C|, and the root-sum-of-squares magnitude M, with the Fisher information order."></p>
 
@@ -37,6 +37,10 @@ The forward model in [`fishermocobound/ops.py`](fishermocobound/ops.py) runs on 
 - **Exact rotation.** Each rotation is three Fourier shears per axis, so every pose is unitary. Each shear resamples by a Fourier phase ramp (sinc interpolation), which loses no information, unlike bilinear or bicubic resampling. A shear is a set of 1D FFTs, so rotations have log-linear complexity, $`O(N\log N)`$ for $`N`$ voxels, in 2D and 3D.
 - **Batched.** The unit impulses of all support voxels pass through all 64 poses in one call.
 - **Acquired rows only.** Each pose is Fourier encoded at the $`k`$-space rows it acquires, not on the full grid.
+
+## Contents
+Acquisition lists and motion [trajectories](https://huggingface.co/datasets/agr78/Fisher-MoCoBound) can be found in [`data`](data) <br/>
+Per-case [results](https://huggingface.co/datasets/agr78/Fisher-MoCoBound) are located in [`results`](results) <br/>
 
 ## Preliminaries
 
